@@ -2,15 +2,19 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Building2,
+  Clock,
   GraduationCap,
   Lock,
   Mail,
+  Moon,
   School,
   ShieldCheck,
+  Sun,
   UserCheck,
   Users,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
 import { ROLE_HOME_ROUTE } from '../../lib/demoData';
 import Badge from '../../components/common/Badge';
 
@@ -49,6 +53,7 @@ const DEMO_ROLE_CARDS = [
 
 export default function LoginPage() {
   const { signInWithEmail, signInAsDemo, isLiveMode } = useAuth();
+  const { themeMode, resolvedTheme, cycleThemeMode } = useTheme();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -86,7 +91,7 @@ export default function LoginPage() {
         </div>
 
         <div className="max-w-md space-y-4">
-          <Badge tone="indigo">Phase 1 — Foundation v0.1.0</Badge>
+          <Badge tone="indigo">Multi-School SaaS ERP · v1.1.0</Badge>
           <h1 className="text-3xl font-bold leading-tight">
             One platform for multiple schools, with database-level isolation.
           </h1>
@@ -104,11 +109,34 @@ export default function LoginPage() {
       <div className="flex items-center justify-center p-6 sm:p-10">
         <div className="w-full max-w-md space-y-8">
           <div>
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-2xl font-bold text-slate-900">Sign in to rename_school_SAAS</h2>
-              <Badge tone={isLiveMode ? 'green' : 'amber'}>
-                {isLiveMode ? 'Supabase Live' : 'Demo Mode'}
-              </Badge>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={cycleThemeMode}
+                  title="Theme mode (Auto: Light 6 AM–7 PM, Dark 7 PM–6 AM). Click to switch."
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
+                >
+                  {themeMode === 'auto' ? (
+                    <Clock className="h-3.5 w-3.5 text-indigo-600" />
+                  ) : resolvedTheme === 'dark' ? (
+                    <Moon className="h-3.5 w-3.5 text-indigo-400" />
+                  ) : (
+                    <Sun className="h-3.5 w-3.5 text-amber-500" />
+                  )}
+                  <span>
+                    {themeMode === 'auto'
+                      ? `Auto (${resolvedTheme === 'dark' ? 'Dark' : 'Light'})`
+                      : resolvedTheme === 'dark'
+                        ? 'Dark'
+                        : 'Light'}
+                  </span>
+                </button>
+                <Badge tone={isLiveMode ? 'green' : 'amber'}>
+                  {isLiveMode ? 'Supabase Live' : 'Demo Mode'}
+                </Badge>
+              </div>
             </div>
             <p className="mt-1 text-sm text-slate-500">
               {isLiveMode

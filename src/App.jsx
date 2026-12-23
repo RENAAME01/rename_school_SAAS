@@ -1,4 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { ThemeProvider } from './context/ThemeContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { AcademicProvider } from './context/AcademicContext';
 import { SchoolDataProvider } from './context/SchoolDataContext';
@@ -48,14 +49,15 @@ function HomeRedirect() {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <AcademicProvider>
-        <SchoolDataProvider>
-          <OperationsProvider>
-            <BrowserRouter>
-              <Routes>
-                <Route path="/" element={<HomeRedirect />} />
-                <Route path="/login" element={<LoginPage />} />
+    <ThemeProvider>
+      <AuthProvider>
+        <AcademicProvider>
+          <SchoolDataProvider>
+            <OperationsProvider>
+              <BrowserRouter>
+                <Routes>
+                  <Route path="/" element={<HomeRedirect />} />
+                  <Route path="/login" element={<LoginPage />} />
 
                 {/* Super Admin Routes */}
                 <Route
@@ -276,11 +278,12 @@ export default function App() {
                 />
 
                 <Route path="*" element={<Navigate to="/" replace />} />
-              </Routes>
-            </BrowserRouter>
-          </OperationsProvider>
-        </SchoolDataProvider>
-      </AcademicProvider>
-    </AuthProvider>
+                </Routes>
+              </BrowserRouter>
+            </OperationsProvider>
+          </SchoolDataProvider>
+        </AcademicProvider>
+      </AuthProvider>
+    </ThemeProvider>
   );
 }
