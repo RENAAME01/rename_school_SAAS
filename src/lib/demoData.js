@@ -86,12 +86,6 @@ export const SCHOOL_NOTICES = {
   ],
 };
 
-export const TEACHER_CLASSES = [
-  { id: 'c1', className: 'Class 10 - A', subject: 'Mathematics', students: 42, attendanceDone: true, pendingMarks: 0 },
-  { id: 'c2', className: 'Class 10 - B', subject: 'Mathematics', students: 39, attendanceDone: false, pendingMarks: 12 },
-  { id: 'c3', className: 'Class 9 - A', subject: 'Physics', students: 44, attendanceDone: true, pendingMarks: 5 },
-];
-
 export const STUDENT_SUBJECT_MARKS = [
   { subject: 'Maths', marks: 92, max: 100 },
   { subject: 'Science', marks: 88, max: 100 },

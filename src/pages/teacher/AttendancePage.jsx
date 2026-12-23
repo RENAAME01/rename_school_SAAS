@@ -133,10 +133,19 @@ export default function AttendancePage() {
   }, [attendanceRecords]);
 
   function setStudentStatus(studentId, nextStatus) {
-    setDraft((prev) => ({
-      ...prev,
-      [studentId]: { ...prev[studentId], status: nextStatus },
-    }));
+    setDraft((prev) => {
+      const current = prev[studentId] || { status: 'present', remarks: '' };
+      const shouldClearStaleRemark =
+        nextStatus === 'present' && current.status !== 'present' && Boolean(current.remarks);
+      return {
+        ...prev,
+        [studentId]: {
+          ...current,
+          status: nextStatus,
+          remarks: shouldClearStaleRemark ? '' : current.remarks,
+        },
+      };
+    });
   }
 
   function setStudentRemarks(studentId, remarks) {
@@ -150,9 +159,12 @@ export default function AttendancePage() {
     setFeedback(null);
     const next = {};
     for (const stu of classStudents) {
+      const current = draft[stu.id] || { status: 'present', remarks: '' };
+      const shouldClearStaleRemark =
+        nextStatus === 'present' && current.status !== 'present' && Boolean(current.remarks);
       next[stu.id] = {
         status: nextStatus,
-        remarks: draft[stu.id]?.remarks || '',
+        remarks: shouldClearStaleRemark ? '' : current.remarks || '',
       };
     }
     setDraft(next);
