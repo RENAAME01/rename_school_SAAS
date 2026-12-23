@@ -4,9 +4,55 @@ import { DEMO_SCHOOLS, DEMO_USERS } from '../lib/demoData';
 
 const AuthContext = createContext(null);
 
+// Per-tab sessionStorage keeps demo login alive across page reloads
+// while still allowing two separate tabs to test different roles simultaneously.
+const DEMO_USER_SESSION_KEY = 'rename_school_saas_demo_user';
+const DEMO_SCHOOL_SESSION_KEY = 'rename_school_saas_demo_school';
+
+function readSessionJson(key, fallback = null) {
+  if (typeof window === 'undefined') return fallback;
+  try {
+    const raw = window.sessionStorage.getItem(key);
+    if (!raw) return fallback;
+    return JSON.parse(raw);
+  } catch {
+    return fallback;
+  }
+}
+
+function writeSessionJson(key, value) {
+  if (typeof window === 'undefined') return;
+  try {
+    if (value === null || value === undefined) {
+      window.sessionStorage.removeItem(key);
+    } else {
+      window.sessionStorage.setItem(key, JSON.stringify(value));
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function readDemoPlatformSchools() {
+  if (typeof window === 'undefined') return DEMO_SCHOOLS;
+  try {
+    const raw = window.localStorage.getItem('rename_school_saas_platform_schools');
+    if (!raw) return DEMO_SCHOOLS;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed : DEMO_SCHOOLS;
+  } catch {
+    return DEMO_SCHOOLS;
+  }
+}
+
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
-  const [activeSchool, setActiveSchool] = useState(DEMO_SCHOOLS[0]);
+  const [user, setUser] = useState(() =>
+    isSupabaseConfigured ? null : readSessionJson(DEMO_USER_SESSION_KEY, null),
+  );
+  const [activeSchool, setActiveSchool] = useState(() => {
+    if (isSupabaseConfigured) return DEMO_SCHOOLS[0];
+    return readSessionJson(DEMO_SCHOOL_SESSION_KEY, DEMO_SCHOOLS[0]);
+  });
   const [loading, setLoading] = useState(isSupabaseConfigured);
 
   // When Supabase is configured, restore active session and fetch profile + membership role
@@ -95,20 +141,28 @@ export function AuthProvider({ children }) {
   function signInAsDemo(role, schoolId = 'school-dpa') {
     const demoProfile = DEMO_USERS[role];
     if (!demoProfile) return;
-    const selectedSchool = DEMO_SCHOOLS.find((s) => s.id === schoolId) || DEMO_SCHOOLS[0];
-    setActiveSchool(selectedSchool);
-    setUser({
+    const schools = readDemoPlatformSchools();
+    const selectedSchool = schools.find((s) => s.id === schoolId) || schools[0] || DEMO_SCHOOLS[0];
+    const nextUser = {
       ...demoProfile,
       schoolId: role === 'super_admin' ? null : selectedSchool.id,
-    });
+    };
+    setActiveSchool(selectedSchool);
+    setUser(nextUser);
+    writeSessionJson(DEMO_SCHOOL_SESSION_KEY, selectedSchool);
+    writeSessionJson(DEMO_USER_SESSION_KEY, nextUser);
   }
 
   function switchDemoSchool(schoolId) {
-    const selectedSchool = DEMO_SCHOOLS.find((s) => s.id === schoolId);
+    const schools = readDemoPlatformSchools();
+    const selectedSchool = schools.find((s) => s.id === schoolId);
     if (!selectedSchool) return;
     setActiveSchool(selectedSchool);
+    writeSessionJson(DEMO_SCHOOL_SESSION_KEY, selectedSchool);
     if (user && user.role !== 'super_admin') {
-      setUser({ ...user, schoolId: selectedSchool.id });
+      const nextUser = { ...user, schoolId: selectedSchool.id };
+      setUser(nextUser);
+      writeSessionJson(DEMO_USER_SESSION_KEY, nextUser);
     }
   }
 
@@ -117,6 +171,7 @@ export function AuthProvider({ children }) {
       await supabase.auth.signOut();
     }
     setUser(null);
+    writeSessionJson(DEMO_USER_SESSION_KEY, null);
   }
 
   return (

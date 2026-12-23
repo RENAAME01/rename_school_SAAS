@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { logAuditEvent } from '../lib/auditLogger';
 import { useAuth } from './AuthContext';
 
 const AcademicContext = createContext(null);
@@ -139,6 +140,46 @@ export function AcademicProvider({ children }) {
     loadAcademicData();
   }, [loadAcademicData]);
 
+  // Live Cross-Tab & Realtime Sync (Demo storage events + Production Supabase Realtime + tab focus)
+  useEffect(() => {
+    if (!schoolId || typeof window === 'undefined') return undefined;
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') loadAcademicData();
+    };
+    const handleFocus = () => loadAcademicData();
+
+    document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('focus', handleFocus);
+
+    if (!isLiveMode || !isSupabaseConfigured || !supabase) {
+      const targetKey = getStorageKey(schoolId);
+      const handleStorage = (e) => {
+        if (!e.key || e.key === targetKey) loadAcademicData();
+      };
+      window.addEventListener('storage', handleStorage);
+      return () => {
+        window.removeEventListener('storage', handleStorage);
+        document.removeEventListener('visibilitychange', handleVisibility);
+        window.removeEventListener('focus', handleFocus);
+      };
+    }
+
+    const channel = supabase
+      .channel(`academic-sync-${schoolId}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'classes', filter: `school_id=eq.${schoolId}` }, () => loadAcademicData())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'sections', filter: `school_id=eq.${schoolId}` }, () => loadAcademicData())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'subjects', filter: `school_id=eq.${schoolId}` }, () => loadAcademicData())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'school_periods', filter: `school_id=eq.${schoolId}` }, () => loadAcademicData())
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('focus', handleFocus);
+    };
+  }, [schoolId, isLiveMode, loadAcademicData]);
+
   function persistDemo(nextState) {
     if (!schoolId) return;
     writeDemoStore(schoolId, nextState);
@@ -168,6 +209,15 @@ export function AcademicProvider({ children }) {
       const nextClasses = sortClasses([...classes, newItem]);
       setClasses(nextClasses);
       persistDemo({ classes: nextClasses, sections, subjects, periods });
+      logAuditEvent({
+        schoolId,
+        user,
+        isLiveMode: false,
+        action: 'Created class',
+        entityType: 'class',
+        entityId: newItem.id,
+        details: { name: trimmedName, grade_order: orderNum },
+      });
       return { data: newItem, error: null };
     }
 
@@ -179,11 +229,21 @@ export function AcademicProvider({ children }) {
 
     if (error) return { error: error.message };
     setClasses((prev) => sortClasses([...prev, data]));
+    logAuditEvent({
+      schoolId,
+      user,
+      isLiveMode: true,
+      action: 'Created class',
+      entityType: 'class',
+      entityId: data.id,
+      details: { name: trimmedName, grade_order: orderNum },
+    });
     return { data, error: null };
   }
 
   async function deleteClass(classId) {
     if (!schoolId) return { error: 'No active school selected.' };
+    const existing = classes.find((c) => c.id === classId);
 
     if (!isLiveMode || !supabase) {
       const nextClasses = classes.filter((c) => c.id !== classId);
@@ -191,6 +251,15 @@ export function AcademicProvider({ children }) {
       setClasses(nextClasses);
       setSections(nextSections);
       persistDemo({ classes: nextClasses, sections: nextSections, subjects, periods });
+      logAuditEvent({
+        schoolId,
+        user,
+        isLiveMode: false,
+        action: 'Deleted class',
+        entityType: 'class',
+        entityId: classId,
+        details: { name: existing?.name || classId },
+      });
       return { error: null };
     }
 
@@ -203,6 +272,15 @@ export function AcademicProvider({ children }) {
     if (error) return { error: error.message };
     setClasses((prev) => prev.filter((c) => c.id !== classId));
     setSections((prev) => prev.filter((s) => s.class_id !== classId));
+    logAuditEvent({
+      schoolId,
+      user,
+      isLiveMode: true,
+      action: 'Deleted class',
+      entityType: 'class',
+      entityId: classId,
+      details: { name: existing?.name || classId },
+    });
     return { error: null };
   }
 
@@ -212,6 +290,8 @@ export function AcademicProvider({ children }) {
     if (!class_id) return { error: 'Please select a class first.' };
     if (!trimmedName) return { error: 'Section name is required.' };
     if (!schoolId) return { error: 'No active school selected.' };
+
+    const cls = classes.find((c) => c.id === class_id);
 
     if (!isLiveMode || !supabase) {
       const duplicate = sections.some(
@@ -229,6 +309,15 @@ export function AcademicProvider({ children }) {
       const nextSections = sortSections([...sections, newItem]);
       setSections(nextSections);
       persistDemo({ classes, sections: nextSections, subjects, periods });
+      logAuditEvent({
+        schoolId,
+        user,
+        isLiveMode: false,
+        action: 'Created section',
+        entityType: 'section',
+        entityId: newItem.id,
+        details: { class: cls?.name || class_id, name: trimmedName },
+      });
       return { data: newItem, error: null };
     }
 
@@ -240,16 +329,35 @@ export function AcademicProvider({ children }) {
 
     if (error) return { error: error.message };
     setSections((prev) => sortSections([...prev, data]));
+    logAuditEvent({
+      schoolId,
+      user,
+      isLiveMode: true,
+      action: 'Created section',
+      entityType: 'section',
+      entityId: data.id,
+      details: { class: cls?.name || class_id, name: trimmedName },
+    });
     return { data, error: null };
   }
 
   async function deleteSection(sectionId) {
     if (!schoolId) return { error: 'No active school selected.' };
+    const existing = sections.find((s) => s.id === sectionId);
 
     if (!isLiveMode || !supabase) {
       const nextSections = sections.filter((s) => s.id !== sectionId);
       setSections(nextSections);
       persistDemo({ classes, sections: nextSections, subjects, periods });
+      logAuditEvent({
+        schoolId,
+        user,
+        isLiveMode: false,
+        action: 'Deleted section',
+        entityType: 'section',
+        entityId: sectionId,
+        details: { name: existing?.name || sectionId },
+      });
       return { error: null };
     }
 
@@ -261,6 +369,15 @@ export function AcademicProvider({ children }) {
 
     if (error) return { error: error.message };
     setSections((prev) => prev.filter((s) => s.id !== sectionId));
+    logAuditEvent({
+      schoolId,
+      user,
+      isLiveMode: true,
+      action: 'Deleted section',
+      entityType: 'section',
+      entityId: sectionId,
+      details: { name: existing?.name || sectionId },
+    });
     return { error: null };
   }
 
@@ -287,6 +404,15 @@ export function AcademicProvider({ children }) {
       const nextSubjects = sortSubjects([...subjects, newItem]);
       setSubjects(nextSubjects);
       persistDemo({ classes, sections, subjects: nextSubjects, periods });
+      logAuditEvent({
+        schoolId,
+        user,
+        isLiveMode: false,
+        action: 'Added subject',
+        entityType: 'subject',
+        entityId: newItem.id,
+        details: { name: trimmedName, code: trimmedCode || null },
+      });
       return { data: newItem, error: null };
     }
 
@@ -298,16 +424,35 @@ export function AcademicProvider({ children }) {
 
     if (error) return { error: error.message };
     setSubjects((prev) => sortSubjects([...prev, data]));
+    logAuditEvent({
+      schoolId,
+      user,
+      isLiveMode: true,
+      action: 'Added subject',
+      entityType: 'subject',
+      entityId: data.id,
+      details: { name: trimmedName, code: trimmedCode || null },
+    });
     return { data, error: null };
   }
 
   async function deleteSubject(subjectId) {
     if (!schoolId) return { error: 'No active school selected.' };
+    const existing = subjects.find((s) => s.id === subjectId);
 
     if (!isLiveMode || !supabase) {
       const nextSubjects = subjects.filter((s) => s.id !== subjectId);
       setSubjects(nextSubjects);
       persistDemo({ classes, sections, subjects: nextSubjects, periods });
+      logAuditEvent({
+        schoolId,
+        user,
+        isLiveMode: false,
+        action: 'Deleted subject',
+        entityType: 'subject',
+        entityId: subjectId,
+        details: { name: existing?.name || subjectId },
+      });
       return { error: null };
     }
 
@@ -319,6 +464,15 @@ export function AcademicProvider({ children }) {
 
     if (error) return { error: error.message };
     setSubjects((prev) => prev.filter((s) => s.id !== subjectId));
+    logAuditEvent({
+      schoolId,
+      user,
+      isLiveMode: true,
+      action: 'Deleted subject',
+      entityType: 'subject',
+      entityId: subjectId,
+      details: { name: existing?.name || subjectId },
+    });
     return { error: null };
   }
 
@@ -351,6 +505,15 @@ export function AcademicProvider({ children }) {
       const nextPeriods = sortPeriods([...periods, newItem]);
       setPeriods(nextPeriods);
       persistDemo({ classes, sections, subjects, periods: nextPeriods });
+      logAuditEvent({
+        schoolId,
+        user,
+        isLiveMode: false,
+        action: 'Added bell period',
+        entityType: 'school_period',
+        entityId: newItem.id,
+        details: { name: trimmedName, start_time, end_time, is_break: Boolean(is_break) },
+      });
       return { data: newItem, error: null };
     }
 
@@ -371,16 +534,35 @@ export function AcademicProvider({ children }) {
 
     if (error) return { error: error.message };
     setPeriods((prev) => sortPeriods([...prev, data]));
+    logAuditEvent({
+      schoolId,
+      user,
+      isLiveMode: true,
+      action: 'Added bell period',
+      entityType: 'school_period',
+      entityId: data.id,
+      details: { name: trimmedName, start_time, end_time, is_break: Boolean(is_break) },
+    });
     return { data, error: null };
   }
 
   async function deletePeriod(periodId) {
     if (!schoolId) return { error: 'No active school selected.' };
+    const existing = periods.find((p) => p.id === periodId);
 
     if (!isLiveMode || !supabase) {
       const nextPeriods = periods.filter((p) => p.id !== periodId);
       setPeriods(nextPeriods);
       persistDemo({ classes, sections, subjects, periods: nextPeriods });
+      logAuditEvent({
+        schoolId,
+        user,
+        isLiveMode: false,
+        action: 'Deleted bell period',
+        entityType: 'school_period',
+        entityId: periodId,
+        details: { name: existing?.name || periodId },
+      });
       return { error: null };
     }
 
@@ -392,6 +574,15 @@ export function AcademicProvider({ children }) {
 
     if (error) return { error: error.message };
     setPeriods((prev) => prev.filter((p) => p.id !== periodId));
+    logAuditEvent({
+      schoolId,
+      user,
+      isLiveMode: true,
+      action: 'Deleted bell period',
+      entityType: 'school_period',
+      entityId: periodId,
+      details: { name: existing?.name || periodId },
+    });
     return { error: null };
   }
 

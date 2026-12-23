@@ -3,6 +3,57 @@
 All notable changes to **rename_school_SAAS** will be documented in this file.
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [1.0.2] - 2026-12-23
+
+### Fixed
+- **Live Cross-Tab & Multi-User Sync (Demo & Production)**: Added `storage`, `focus`, and `visibilitychange` listeners in Demo Mode plus Supabase Realtime `postgres_changes` channel subscriptions in Production Mode across `AcademicContext`, `SchoolDataContext`, and `OperationsContext`.
+- **Demo Session Persistence Across Page Reloads**: Persisted Demo `user` and `activeSchool` in per-tab `sessionStorage` so refreshing any route keeps the user logged in while still allowing multiple tabs to stay logged in as different roles simultaneously.
+- **Teacher Overview `Attendance Today` Counter Bug**: Fixed `/teacher` showing `0 / 0` when no `teacherAssignments` are mapped yet; now displays live marked/active student counts and a class-wise daily attendance summary.
+- **Eliminated Hardcoded Overview Dashboard Stats**: Replaced all static `demoData` figures across **School Admin (`/school-admin`)**, **Student (`/student`)**, **Parent (`/parent`)**, and **Super Admin (`/super-admin`)** dashboards with 100% live computed metrics, charts, and notices matching every subpage.
+- **Auto-Clear Stale Attendance Remarks**: Switching a student's status from Absent/Late/Excused to Present (individually or via `Mark All Present`) now clears stale non-present remarks (such as `"Fever"`) automatically.
+- **Complete Audit Logging (Demo & Production)**: Added shared `src/lib/auditLogger.js` wired into all Academic, Student, Attendance, Teacher, Exam, Marks, Timetable, Homework, Parent, Notice, Fee, and Super Admin mutations, plus `supabase/migrations/004_audit_logs_rls.sql` adding the missing `INSERT` RLS policy on `public.audit_logs` and enabling Supabase Realtime publication.
+
+## [1.0.1] - 2026-12-23
+
+### Changed
+- Expanded `README.md` with clear, separate step-by-step guides for **Demo Mode** (local testing walkthrough) and **Actual Production Mode** (Supabase migrations, Super Admin SQL setup, `.env` configuration, and Vercel/Netlify deployment).
+
+## [1.0.0] - 2026-12-23
+
+### Added
+- **Complete Core Multi-School SaaS ERP (Zero Placeholders Remaining)**:
+  - **Homework & Assignments** (`AssignmentsPage.jsx`, `StudentHomeworkPage.jsx`): Teachers publish class/subject homework with due dates and grade submissions; Students view and submit online.
+  - **Parents, Child Linking & Notices** (`ParentsNoticesPage.jsx`): Register parents, link 1 parent to multiple children (`parent_student_links`), and publish audience-targeted school notices.
+  - **Live Parent Portal** (`ParentPortalPages.jsx`): Multi-child switcher for Attendance History, Printable Report Cards, and Fee Dues.
+  - **Fee Management & Printable Receipts** (`FeesPage.jsx`): Create student fee invoices, log payments (UPI/Cash/Card/Bank/Online), auto-update Paid/Partial/Pending statuses, and print official fee receipts.
+  - **School Reports & CSV Exports** (`ReportsPage.jsx`): 1-click CSV exports for Students, Attendance Register, Exam Marks, and Fee Ledger.
+  - **Super Admin Platform Suite** (`SuperAdminPages.jsx`): School Onboarding & Approval/Suspend controls, SaaS Subscription Plan management, and Live Platform Audit Logs.
+  - **Operations Context** (`OperationsContext.jsx`): Multi-tenant Demo (`localStorage`) + Live Supabase sync for all operational tables.
+
+## [0.6.0] - 2026-12-23
+
+### Added
+- **Weekly Timetable Builder** (`src/pages/school-admin/TimetablePage.jsx` → `/school-admin/timetable`): Interactive Mon–Sat timetable grid driven by each school's dynamic Bell Schedule (`school_periods`), Classes, Sections, Subjects, and Teachers, with automatic break bars, print support, and built-in **slot + teacher conflict detection** across classes.
+- **Student Weekly Timetable** (`src/pages/student/StudentTimetablePage.jsx` → `/student/timetable`): Live read-only Mon–Sat class timetable with print support and clean empty state until configured by the Principal.
+- **School Data Context Extensions** (`src/context/SchoolDataContext.jsx`): Added blank-start `timetableEntries` state with `addTimetableEntry()` / `deleteTimetableEntry()`, per-`school_id` `localStorage` persistence in Demo Mode, and Supabase `timetables` sync in Live Mode.
+
+## [0.5.0] - 2026-12-23
+
+### Added
+- **Exams, Marks Entry & Printable Report Cards** (`src/pages/teacher/MarksEntryPage.jsx`): 3-tab module for Teachers (`/teacher/marks`) and School Admins (`/school-admin/exams`) to create exams, enter subject-wise marks with live auto-grading (`A+` to `F`), view pass rates & averages, and print formal student report cards (`Print / Save PDF`).
+- **Live Student Results Portal** (`src/pages/student/StudentResultsPage.jsx`): Connected `/student/results` so students can view their published exam marks, overall percentage, grades, and print their own report card.
+- **School Data Context Extensions** (`src/context/SchoolDataContext.jsx`): Added blank-start `exams` and `marksRecords` state with `calculateGrade()`, per-`school_id` `localStorage` persistence in Demo Mode, and Supabase `exams` / `marks` upsert sync in Live Mode.
+
+## [0.4.0] - 2026-12-23
+
+### Added
+- **Teacher Management & Class-Subject Assignments** (`src/pages/school-admin/TeachersPage.jsx`): 2-tab workspace for School Admins to add/edit/search/delete teachers (with auto-generated permanent `employee_code` IDs like `DPA-T101`) and assign teachers to Classes, Sections, and Subjects with optional **Class Teacher** designation.
+- **School Data Context Extensions** (`src/context/SchoolDataContext.jsx`): Added blank-start `teachers` and `teacherAssignments` state with per-`school_id` `localStorage` persistence in Demo Mode and Supabase `teachers` / `teacher_assignments` sync in Live Mode.
+
+### Changed
+- Removed hardcoded `TEACHER_CLASSES` from `src/lib/demoData.js` and updated `TeacherDashboard.jsx` to display live assigned classes, student counts, daily periods, and real-time attendance completion status.
+- Connected `/school-admin/teachers` in `src/App.jsx` to `TeachersPage`.
+
 ## [0.3.0] - 2026-12-23
 
 ### Added
