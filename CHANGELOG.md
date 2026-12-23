@@ -3,6 +3,12 @@
 All notable changes to **rename_school_SAAS** will be documented in this file.
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2026-12-23
+
+### Added
+- **Auto Local-Time Dark Mode (`ThemeContext.jsx`, `index.html`, `src/styles/index.css`)**: Automatically switches between **Light Mode** (`6:00 AM – 6:59 PM`) and **Dark Mode** (`7:00 PM – 5:59 AM`) based on the device's local time, re-checking every minute and on tab focus with zero white flash on page load.
+- **Manual Theme Switcher (`Auto` / `Light` / `Dark`)**: Added a 1-click theme button in the top header (`DashboardLayout.jsx`) and on `LoginPage.jsx`, synced across browser tabs via `localStorage`, while keeping printed Report Cards & Fee Receipts crisp on white paper (`@media print`).
+
 ## [1.0.2] - 2026-12-23
 
 ### Fixed

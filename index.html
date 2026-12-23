@@ -4,6 +4,22 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>rename_school_SAAS — Multi-School ERP Platform</title>
+    <script>
+      (function () {
+        try {
+          var mode = localStorage.getItem('rename_school_saas_theme_mode') || 'auto';
+          var hour = new Date().getHours();
+          var isDark = mode === 'dark' || (mode === 'auto' && (hour < 6 || hour >= 19));
+          if (isDark) {
+            document.documentElement.classList.add('dark');
+            document.documentElement.style.colorScheme = 'dark';
+          } else {
+            document.documentElement.classList.remove('dark');
+            document.documentElement.style.colorScheme = 'light';
+          }
+        } catch (e) {}
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

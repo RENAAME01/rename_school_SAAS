@@ -9,7 +9,7 @@ Multi-school SaaS School Management System (School ERP) built with **React 19**,
 - **Blank-Start Multi-Tenancy**: Every school starts completely blank—no classes, sections, subjects, periods, students, or fees are pre-hardcoded. Each school's Principal (`school_admin`) configures their own structure dynamically.
 - **Auto Mode Detection**: Runs in **Demo Mode** automatically when `.env` is absent, and switches to **Live Production Mode** automatically once `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are configured.
 
-### User Roles & Modules (`v1.0.2`)
+### User Roles & Modules (`v1.1.0`)
 - **Platform Super Admin**: Platform analytics, School Onboarding (add/approve/suspend), SaaS Subscription Plans, and Platform Audit Logs.
 - **School Admin (Principal)**: Dynamic Academic Setup (Classes, Sections, Subjects, Bell Schedule), Student Management (auto `student_code` + CSV bulk import), Daily & Bulk Attendance, Teacher Management & Class-Subject Assignments, Weekly Timetable Builder (with teacher conflict detection), Exams/Marks/Printable Report Cards, Parents & Multi-Child Linking, School Notices, Fee Invoices & Printable Receipts, and 1-Click CSV Reports.
 - **Teacher**: Live assigned classes dashboard, Daily Attendance, Exam Marks Entry, and Homework publishing & grading.
