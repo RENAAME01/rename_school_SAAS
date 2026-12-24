@@ -9,7 +9,7 @@ Multi-school SaaS School Management System (School ERP) built with **React 19**,
 - **Blank-Start Multi-Tenancy**: Every school starts completely blank—no classes, sections, subjects, periods, students, or fees are pre-hardcoded. Each school's Principal (`school_admin`) configures their own structure dynamically.
 - **Auto Mode Detection**: Runs in **Demo Mode** automatically when `.env` is absent, and switches to **Live Production Mode** automatically once `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are configured.
 
-### User Roles & Modules (`v1.1.0`)
+### User Roles & Modules (`v1.1.3`)
 - **Platform Super Admin**: Platform analytics, School Onboarding (add/approve/suspend), SaaS Subscription Plans, and Platform Audit Logs.
 - **School Admin (Principal)**: Dynamic Academic Setup (Classes, Sections, Subjects, Bell Schedule), Student Management (auto `student_code` + CSV bulk import), Daily & Bulk Attendance, Teacher Management & Class-Subject Assignments, Weekly Timetable Builder (with teacher conflict detection), Exams/Marks/Printable Report Cards, Parents & Multi-Child Linking, School Notices, Fee Invoices & Printable Receipts, and 1-Click CSV Reports.
 - **Teacher**: Live assigned classes dashboard, Daily Attendance, Exam Marks Entry, and Homework publishing & grading.
@@ -56,7 +56,8 @@ Follow these steps to run **rename_school_SAAS** with a real PostgreSQL database
    1. `supabase/migrations/001_initial_schema.sql` *(24 core multi-tenant tables + indexes + auth profile trigger)*
    2. `supabase/migrations/002_rls_policies.sql` *(strict `school_id` + role Row Level Security policies)*
    3. `supabase/migrations/003_school_periods.sql` *(dynamic `school_periods` table + `timetables.period_id` + RLS)*
-   4. `supabase/migrations/004_audit_logs_rls.sql` *(Production `audit_logs` INSERT RLS policy + Supabase Realtime live sync)*
+   4. `supabase/migrations/004_audit_logs_rls.sql` *(Tamper-proof PostgreSQL `SECURITY DEFINER` audit triggers + Supabase Realtime live sync)*
+   5. `supabase/migrations/005_security_hardening.sql` *(Idempotent RLS security patch for existing DBs: suspended-school check, `submissions` `school_id` check, DB-level `notices` audience filter)*
    - *(Optional, for testing only)*: Skip `supabase/seed.sql` in production so your live database starts clean.
 
 ### Step 2: Create Your First Platform Super Admin
@@ -100,7 +101,8 @@ Follow these steps to run **rename_school_SAAS** with a real PostgreSQL database
 │   │   ├── 001_initial_schema.sql   # Multi-tenant tables & indexes
 │   │   ├── 002_rls_policies.sql     # Strict school_id & role RLS policies
 │   │   ├── 003_school_periods.sql   # Dynamic school bell schedule & RLS
-│   │   └── 004_audit_logs_rls.sql   # Audit logs INSERT RLS + Realtime sync
+│   │   ├── 004_audit_logs_rls.sql   # Tamper-proof audit triggers + Realtime sync
+│   │   └── 005_security_hardening.sql # Suspended-school, submissions & notices RLS patch
 │   └── seed.sql                     # Optional sample schools for testing
 ├── src/
 │   ├── components/                  # Reusable layout, stat cards, badges

@@ -25,11 +25,14 @@ SECURITY DEFINER
 SET search_path = public
 AS $$
   SELECT EXISTS (
-    SELECT 1 FROM public.school_memberships
-    WHERE user_id = auth.uid()
-      AND school_id = target_school_id
-      AND status = 'active'
-      AND role = ANY(allowed_roles)
+    SELECT 1
+    FROM public.school_memberships m
+    JOIN public.schools s ON s.id = m.school_id
+    WHERE m.user_id = auth.uid()
+      AND m.school_id = target_school_id
+      AND m.status = 'active'
+      AND s.status = 'active'
+      AND m.role = ANY(allowed_roles)
   );
 $$;
 
@@ -41,10 +44,13 @@ SECURITY DEFINER
 SET search_path = public
 AS $$
   SELECT EXISTS (
-    SELECT 1 FROM public.school_memberships
-    WHERE user_id = auth.uid()
-      AND school_id = target_school_id
-      AND status = 'active'
+    SELECT 1
+    FROM public.school_memberships m
+    JOIN public.schools s ON s.id = m.school_id
+    WHERE m.user_id = auth.uid()
+      AND m.school_id = target_school_id
+      AND m.status = 'active'
+      AND s.status = 'active'
   );
 $$;
 
@@ -59,8 +65,10 @@ AS $$
     SELECT 1
     FROM public.parent_student_links psl
     JOIN public.parents p ON p.id = psl.parent_id
+    JOIN public.schools s ON s.id = psl.school_id
     WHERE p.user_id = auth.uid()
       AND psl.student_id = target_student_id
+      AND s.status = 'active'
   );
 $$;
 
@@ -72,8 +80,12 @@ SECURITY DEFINER
 SET search_path = public
 AS $$
   SELECT EXISTS (
-    SELECT 1 FROM public.students
-    WHERE id = target_student_id AND user_id = auth.uid()
+    SELECT 1
+    FROM public.students st
+    JOIN public.schools s ON s.id = st.school_id
+    WHERE st.id = target_student_id
+      AND st.user_id = auth.uid()
+      AND s.status = 'active'
   );
 $$;
 
@@ -194,7 +206,14 @@ CREATE POLICY "School admins manage timetables"
 
 CREATE POLICY "Members read own school notices"
   ON public.notices FOR SELECT
-  USING (public.is_super_admin() OR public.is_member_of_school(school_id));
+  USING (
+    public.is_super_admin()
+    OR public.has_school_role(school_id, ARRAY['school_admin'])
+    OR (audience = 'all' AND public.is_member_of_school(school_id))
+    OR (audience = 'teachers' AND public.has_school_role(school_id, ARRAY['teacher']))
+    OR (audience = 'students' AND public.has_school_role(school_id, ARRAY['student']))
+    OR (audience = 'parents' AND public.has_school_role(school_id, ARRAY['parent']))
+  );
 
 CREATE POLICY "Admins and teachers manage notices"
   ON public.notices FOR ALL
@@ -313,7 +332,10 @@ CREATE POLICY "Read own or school submissions"
 
 CREATE POLICY "Students submit own homework"
   ON public.submissions FOR INSERT
-  WITH CHECK (public.is_student_self(student_id));
+  WITH CHECK (
+    public.is_student_self(student_id)
+    AND public.is_member_of_school(school_id)
+  );
 
 -- 10. Fees & Payments (Admin + Student + Linked Parent only)
 CREATE POLICY "Read own or school fees"

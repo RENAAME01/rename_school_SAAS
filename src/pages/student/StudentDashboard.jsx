@@ -171,14 +171,21 @@ export default function StudentDashboard() {
                 </div>
               </div>
             ) : (
-              <div className="h-64 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={subjectChartData}>
+              <div className="h-64 w-full min-w-0">
+                <ResponsiveContainer width="100%" height={256} minWidth={0}>
+                  <BarChart data={subjectChartData} margin={{ top: 10, right: 16, left: -12, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                     <XAxis dataKey="subject" tick={{ fontSize: 12 }} stroke="#64748b" />
                     <YAxis domain={[0, 100]} tick={{ fontSize: 12 }} stroke="#64748b" />
                     <Tooltip formatter={(val) => [`${val}%`, 'Score']} />
-                    <Bar dataKey="marks" name="Score %" fill="#4f46e5" radius={[6, 6, 0, 0]} />
+                    <Bar
+                      dataKey="marks"
+                      name="Score %"
+                      fill="#4f46e5"
+                      maxBarSize={56}
+                      radius={[6, 6, 0, 0]}
+                      isAnimationActive={false}
+                    />
                   </BarChart>
                 </ResponsiveContainer>
               </div>

@@ -44,7 +44,7 @@ function ChildSwitcher({ childrenList, selectedId, onSelect }) {
 export function ParentAttendancePage() {
   const childrenList = useLinkedChildren();
   const { attendanceRecords } = useSchoolData();
-  const [selectedId, setSelectedId] = useState('');
+  const { selectedParentChildId: selectedId, setSelectedParentChildId: setSelectedId } = useOperations();
   const activeChild = childrenList.find((c) => c.id === selectedId) || childrenList[0] || null;
 
   const logs = useMemo(() => {
@@ -106,7 +106,7 @@ export function ParentResultsPage() {
   const childrenList = useLinkedChildren();
   const { subjects } = useAcademic();
   const { exams, marksRecords } = useSchoolData();
-  const [selectedId, setSelectedId] = useState('');
+  const { selectedParentChildId: selectedId, setSelectedParentChildId: setSelectedId } = useOperations();
   const [examId, setExamId] = useState('');
 
   const activeChild = childrenList.find((c) => c.id === selectedId) || childrenList[0] || null;
@@ -214,8 +214,12 @@ export function ParentResultsPage() {
 
 export function ParentFeesPage() {
   const childrenList = useLinkedChildren();
-  const { fees, payments } = useOperations();
-  const [selectedId, setSelectedId] = useState('');
+  const {
+    fees,
+    payments,
+    selectedParentChildId: selectedId,
+    setSelectedParentChildId: setSelectedId,
+  } = useOperations();
   const activeChild = childrenList.find((c) => c.id === selectedId) || childrenList[0] || null;
 
   const childFees = useMemo(

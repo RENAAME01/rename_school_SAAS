@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Award, ClipboardCheck, CreditCard, GraduationCap } from 'lucide-react';
 import DashboardLayout from '../../components/layout/DashboardLayout';
 import StatCard from '../../components/common/StatCard';
@@ -12,9 +12,15 @@ export default function ParentDashboard() {
   const { user, isLiveMode } = useAuth();
   const { classes, sections, subjects } = useAcademic();
   const { students, attendanceRecords, marksRecords } = useSchoolData();
-  const { parents, parentLinks, fees, payments, notices } = useOperations();
-
-  const [selectedChildId, setSelectedChildId] = useState('');
+  const {
+    parents,
+    parentLinks,
+    fees,
+    payments,
+    notices,
+    selectedParentChildId: selectedChildId,
+    setSelectedParentChildId: setSelectedChildId,
+  } = useOperations();
 
   const classMap = useMemo(() => Object.fromEntries(classes.map((c) => [c.id, c])), [classes]);
   const sectionMap = useMemo(() => Object.fromEntries(sections.map((s) => [s.id, s])), [sections]);

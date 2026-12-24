@@ -6,10 +6,17 @@ import { useAcademic } from '../../context/AcademicContext';
 import { useSchoolData } from '../../context/SchoolDataContext';
 import { useOperations } from '../../context/OperationsContext';
 
+function sanitizeCsvCell(value) {
+  const str = String(value ?? '');
+  // Prevent CSV Formula Injection in Excel / Google Sheets (=, +, -, @, tab, CR)
+  const safe = /^[\s]*[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
+
 function downloadCsv(filename, headers, rows) {
   const csvLines = [
-    headers.join(','),
-    ...rows.map((r) => r.map((cell) => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(',')),
+    headers.map(sanitizeCsvCell).join(','),
+    ...rows.map((r) => r.map(sanitizeCsvCell).join(',')),
   ];
   const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
