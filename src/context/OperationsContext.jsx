@@ -96,6 +96,44 @@ export function OperationsProvider({ children }) {
   const [schoolCounts, setSchoolCounts] = useState({});
   const [loading, setLoading] = useState(false);
 
+  // Shared Parent Portal selected child (persists across /parent/* route switches & reloads)
+  const selectedChildStorageKey = `rename_school_saas_selected_child_${schoolId || 'default'}`;
+  const [selectedParentChildId, setSelectedParentChildIdState] = useState(() => {
+    if (typeof window === 'undefined') return '';
+    try {
+      return window.sessionStorage.getItem(selectedChildStorageKey) || '';
+    } catch {
+      return '';
+    }
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      setSelectedParentChildIdState(window.sessionStorage.getItem(selectedChildStorageKey) || '');
+    } catch {
+      setSelectedParentChildIdState('');
+    }
+  }, [selectedChildStorageKey]);
+
+  const setSelectedParentChildId = useCallback(
+    (childId) => {
+      setSelectedParentChildIdState(childId || '');
+      if (typeof window !== 'undefined') {
+        try {
+          if (childId) {
+            window.sessionStorage.setItem(selectedChildStorageKey, childId);
+          } else {
+            window.sessionStorage.removeItem(selectedChildStorageKey);
+          }
+        } catch {
+          // Ignore storage errors
+        }
+      }
+    },
+    [selectedChildStorageKey],
+  );
+
   const loadData = useCallback(async () => {
     if (!isLiveMode || !isSupabaseConfigured || !supabase) {
       const schools = readJson(KEY.platformSchools, DEMO_SCHOOLS);
@@ -749,6 +787,8 @@ export function OperationsProvider({ children }) {
         auditLogs,
         schoolCounts,
         loading,
+        selectedParentChildId,
+        setSelectedParentChildId,
         refreshOperations: loadData,
         addAssignment,
         deleteAssignment,

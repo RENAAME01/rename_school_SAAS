@@ -129,15 +129,29 @@ export default function SuperAdminDashboard() {
               <p className="text-xs text-slate-500">No schools onboarded yet.</p>
             </div>
           ) : (
-            <div className="h-64 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={chartData}>
+            <div className="h-64 w-full min-w-0">
+              <ResponsiveContainer width="100%" height={256} minWidth={0}>
+                <BarChart data={chartData} margin={{ top: 10, right: 16, left: -12, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                   <XAxis dataKey="school" tick={{ fontSize: 12 }} stroke="#64748b" />
                   <YAxis allowDecimals={false} tick={{ fontSize: 12 }} stroke="#64748b" />
                   <Tooltip />
-                  <Bar dataKey="students" name="Students" fill="#4f46e5" radius={[6, 6, 0, 0]} />
-                  <Bar dataKey="teachers" name="Teachers" fill="#0ea5e9" radius={[6, 6, 0, 0]} />
+                  <Bar
+                    dataKey="students"
+                    name="Students"
+                    fill="#4f46e5"
+                    maxBarSize={48}
+                    radius={[6, 6, 0, 0]}
+                    isAnimationActive={false}
+                  />
+                  <Bar
+                    dataKey="teachers"
+                    name="Teachers"
+                    fill="#0ea5e9"
+                    maxBarSize={48}
+                    radius={[6, 6, 0, 0]}
+                    isAnimationActive={false}
+                  />
                 </BarChart>
               </ResponsiveContainer>
             </div>

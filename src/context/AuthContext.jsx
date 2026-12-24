@@ -1,5 +1,10 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import {
+  isDemoModeAllowed,
+  isMissingProdConfig,
+  isSupabaseConfigured,
+  supabase,
+} from '../lib/supabase';
 import { DEMO_SCHOOLS, DEMO_USERS } from '../lib/demoData';
 
 const AuthContext = createContext(null);
@@ -47,10 +52,10 @@ function readDemoPlatformSchools() {
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() =>
-    isSupabaseConfigured ? null : readSessionJson(DEMO_USER_SESSION_KEY, null),
+    isDemoModeAllowed ? readSessionJson(DEMO_USER_SESSION_KEY, null) : null,
   );
   const [activeSchool, setActiveSchool] = useState(() => {
-    if (isSupabaseConfigured) return DEMO_SCHOOLS[0];
+    if (!isDemoModeAllowed) return DEMO_SCHOOLS[0];
     return readSessionJson(DEMO_SCHOOL_SESSION_KEY, DEMO_SCHOOLS[0]);
   });
   const [loading, setLoading] = useState(isSupabaseConfigured);
@@ -132,13 +137,18 @@ export function AuthProvider({ children }) {
 
   async function signInWithEmail(email, password) {
     if (!isSupabaseConfigured || !supabase) {
-      return { error: 'Supabase is not configured in .env yet. Use Quick Demo Login below.' };
+      return {
+        error: isMissingProdConfig
+          ? 'Production configuration error: VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY are missing.'
+          : 'Supabase is not configured in .env yet. Use Quick Demo Login below.',
+      };
     }
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     return { error: error ? error.message : null };
   }
 
   function signInAsDemo(role, schoolId = 'school-dpa') {
+    if (isSupabaseConfigured || !isDemoModeAllowed) return;
     const demoProfile = DEMO_USERS[role];
     if (!demoProfile) return;
     const schools = readDemoPlatformSchools();
@@ -154,6 +164,7 @@ export function AuthProvider({ children }) {
   }
 
   function switchDemoSchool(schoolId) {
+    if (isSupabaseConfigured || !isDemoModeAllowed) return;
     const schools = readDemoPlatformSchools();
     const selectedSchool = schools.find((s) => s.id === schoolId);
     if (!selectedSchool) return;
@@ -181,6 +192,8 @@ export function AuthProvider({ children }) {
         activeSchool,
         loading,
         isLiveMode: isSupabaseConfigured,
+        isDemoModeAllowed,
+        isMissingProdConfig,
         signInWithEmail,
         signInAsDemo,
         switchDemoSchool,

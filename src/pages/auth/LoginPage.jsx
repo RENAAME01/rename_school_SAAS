@@ -52,7 +52,7 @@ const DEMO_ROLE_CARDS = [
 ];
 
 export default function LoginPage() {
-  const { signInWithEmail, signInAsDemo, isLiveMode } = useAuth();
+  const { signInWithEmail, signInAsDemo, isLiveMode, isDemoModeAllowed, isMissingProdConfig } = useAuth();
   const { themeMode, resolvedTheme, cycleThemeMode } = useTheme();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -91,7 +91,7 @@ export default function LoginPage() {
         </div>
 
         <div className="max-w-md space-y-4">
-          <Badge tone="indigo">Multi-School SaaS ERP · v1.1.0</Badge>
+          <Badge tone="indigo">Multi-School SaaS ERP · v1.1.3</Badge>
           <h1 className="text-3xl font-bold leading-tight">
             One platform for multiple schools, with database-level isolation.
           </h1>
@@ -133,16 +133,26 @@ export default function LoginPage() {
                         : 'Light'}
                   </span>
                 </button>
-                <Badge tone={isLiveMode ? 'green' : 'amber'}>
-                  {isLiveMode ? 'Supabase Live' : 'Demo Mode'}
+                <Badge tone={isLiveMode ? 'green' : isMissingProdConfig ? 'red' : 'amber'}>
+                  {isLiveMode ? 'Supabase Live' : isMissingProdConfig ? 'Config Missing' : 'Demo Mode'}
                 </Badge>
               </div>
             </div>
             <p className="mt-1 text-sm text-slate-500">
               {isLiveMode
                 ? 'Enter your school account credentials.'
-                : 'Supabase .env is not set yet — test any role below in 1 click.'}
+                : isMissingProdConfig
+                  ? 'Supabase environment variables are missing in this production build.'
+                  : 'Supabase .env is not set yet — test any role below in 1 click.'}
             </p>
+            {isMissingProdConfig && (
+              <div className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700">
+                <strong>Production Configuration Error:</strong> Set{' '}
+                <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> in your
+                hosting environment variables (or set <code>VITE_ALLOW_DEMO_MODE=true</code> only
+                for a public demo deployment).
+              </div>
+            )}
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -193,7 +203,7 @@ export default function LoginPage() {
             </button>
           </form>
 
-          {!isLiveMode && (
+          {isDemoModeAllowed && (
             <div className="space-y-3 border-t border-slate-200 pt-6">
               <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
                 Quick Demo Access (All 5 Roles)
