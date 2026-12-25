@@ -3,6 +3,16 @@
 All notable changes to **rename_school_SAAS** will be documented in this file.
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] - 2026-12-25
+
+### Added
+- **Automated 24-Hour Full-School Single-ZIP Backup (`src/lib/zipBackup.js`, `src/context/BackupContext.jsx`, `ReportsPage.jsx`)**:
+  - Automatically packages all 18 school tables (academic setup, students, attendance, teachers, teacher assignments, exams, marks, timetable, assignments, submissions, parents, parent links, notices, fees, and payments) into a single standard `.zip` archive every 24 hours containing `manifest.json`, `json/*.json`, and formula-safe `csv/*.csv` snapshots.
+  - Zero-dependency ZIP builder (STORE + IEEE CRC-32) with an IndexedDB local backup vault (keeps latest 7 daily backups per school) in Demo Mode and Supabase Storage upload in Production Mode.
+  - Added **Automated 24-Hour Full-School Backup (.zip)** controls in **Reports** with `Auto 24h` toggle, optional `auto-download` toggle, 1-click **Backup Now (.zip)**, and a **Saved Daily Backups** vault table with Download & Delete actions.
+- **Supabase Daily Backup Migration (`supabase/migrations/006_daily_backups.sql`)**: Added `public.school_backups` metadata table, private `school-backups` Storage bucket, and strict tenant-isolated RLS policies.
+- **Repository Screenshots (`docs/screenshots/`, `README.md`)**: Captured and embedded 5 live UI screenshots covering Login, School Admin Dashboard (Light & Dark Mode), Reports & Automated 24h ZIP Backup, and Platform Super Admin Dashboard.
+
 ## [1.1.3] - 2026-12-23
 
 ### Security
