@@ -4,6 +4,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { AcademicProvider } from './context/AcademicContext';
 import { SchoolDataProvider } from './context/SchoolDataContext';
 import { OperationsProvider } from './context/OperationsContext';
+import { BackupProvider } from './context/BackupContext';
 import ProtectedRoute from './routes/ProtectedRoute';
 import { ROLE_HOME_ROUTE } from './lib/demoData';
 
@@ -54,6 +55,7 @@ export default function App() {
         <AcademicProvider>
           <SchoolDataProvider>
             <OperationsProvider>
+              <BackupProvider>
               <BrowserRouter>
                 <Routes>
                   <Route path="/" element={<HomeRedirect />} />
@@ -280,6 +282,7 @@ export default function App() {
                 <Route path="*" element={<Navigate to="/" replace />} />
                 </Routes>
               </BrowserRouter>
+              </BackupProvider>
             </OperationsProvider>
           </SchoolDataProvider>
         </AcademicProvider>
